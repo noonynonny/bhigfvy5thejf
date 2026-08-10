@@ -1,19 +1,13 @@
-const BLOGGER_URL =
-"https://simpkarma.blogspot.com/2026/07/the-history-of-simplikarma.html";
+const BLOGGER_URL = "https://simpkarma.blogspot.com/2026/07/the-history-of-simplikarma.html";
 
 export default async function handler() {
 try {
-const response = await fetch(BLOGGER_URL, {
-headers: {
-"User-Agent":
-"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/151 Safari/537.36"
-}
-});
+const response = await fetch(BLOGGER_URL);
 
 ```
     if (!response.ok) {
         return new Response(
-            `Blogger returned HTTP ${response.status}`,
+            "Blogger returned an error: " + response.status,
             {
                 status: response.status,
                 headers: {
@@ -25,13 +19,11 @@ headers: {
 
     let html = await response.text();
 
-    // Make relative URLs work correctly
     html = html.replace(
         /<head([^>]*)>/i,
         '<head$1><base href="https://simpkarma.blogspot.com/">'
     );
 
-    // Remove refresh redirects
     html = html.replace(
         /<meta[^>]+http-equiv=["']?refresh["']?[^>]*>/gi,
         ""
@@ -41,10 +33,7 @@ headers: {
         status: 200,
         headers: {
             "Content-Type": "text/html; charset=UTF-8",
-            "Cache-Control":
-                "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-            "Netlify-CDN-Cache-Control":
-                "public, max-age=86400, stale-while-revalidate=604800"
+            "Cache-Control": "public, max-age=3600, s-maxage=86400"
         }
     });
 
