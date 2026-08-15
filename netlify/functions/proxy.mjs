@@ -23,11 +23,22 @@ export default async (request, context) => {
 
         let html = await response.text();
 
-        // 1. Inject <base> tag to fix relative links and assets
-        // This ensures images, CSS, and scripts (like Monetag) load from Blogger's servers
+        // Google Analytics Tag
+        const googleAnalyticsTag = `
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7F53QBJHDG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7F53QBJHDG');
+</script>`;
+
+        // 1. Inject <base> tag AND Google Analytics tag immediately after <head>
+        // We place <base> first to ensure all relative URLs are handled, then GA.
         html = html.replace(
             /<head([^>]*)>/i,
-            '<head$1><base href="https://simpkarma.blogspot.com/">'
+            `<head$1><base href="https://simpkarma.blogspot.com/">${googleAnalyticsTag}`
         );
 
         // 2. Remove any existing refresh meta tags to prevent loops
@@ -37,8 +48,6 @@ export default async (request, context) => {
         );
 
         // 3. Ensure Monetag and other scripts can find the top-level window
-        // Some scripts check if they are in an iframe; serving directly avoids this,
-        // but we add a small fix just in case Blogger has its own frame-busting code.
         html = html.replace(/if\s*\(window\.top\s*!==\s*window\.self\)/g, "if(false)");
 
         return new Response(html, {
@@ -46,7 +55,6 @@ export default async (request, context) => {
             headers: {
                 "Content-Type": "text/html; charset=UTF-8",
                 "Cache-Control": "public, max-age=3600, s-maxage=86400",
-                // Security headers to allow the page to function normally
                 "X-Frame-Options": "ALLOWALL",
                 "Access-Control-Allow-Origin": "*"
             }
